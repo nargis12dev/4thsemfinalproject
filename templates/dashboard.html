@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crime Record Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <h2 class="mb-4 text-center">Crime Record Management System</h2>
+        <div class="row text-center">
+            <div class="col-md-6">
+                <div class="card text-white bg-primary mb-3 shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">Total FIRs (SQL Server)</h5>
+                        <p class="card-text display-4">{{ total_firs }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card text-white bg-success mb-3 shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">Active Investigations (MongoDB)</h5>
+                        <p class="card-text display-4">{{ active_cases }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex justify-content-center gap-3">
+            <a href="/add-fir" class="btn btn-primary btn-lg shadow">File New FIR</a>
+            <a href="/add-investigation" class="btn btn-success btn-lg shadow">Update Investigation</a>
+        </div>
+
+        <hr class="my-5">
+
+        <div class="row">
+            <div class="col-12">
+                <h3>Recent FIR Records</h3>
+                <table class="table table-striped table-hover mt-3 shadow-sm bg-white">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>FIR ID</th>
+                            <th>Crime Type</th>
+                            <th>Area</th>
+                            <th>Date</th>
+                            <th>Officer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fir in firs %}
+                        <tr>
+                            <td>{{ fir.FIRID }}</td>
+                            <td>{{ fir.CrimeName }}</td>
+                            <td>{{ fir.Area }}</td>
+                            <td>{{ fir.FIRDate }}</td>
+                            <td>{{ fir.OfficerName }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
