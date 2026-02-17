@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="about-section">
+    <h1 class="text-center">About the Crime Management System</h1>
+    
+    <div class="project-info">
+        <h3>Project Overview</h3>
+        <p>
+            The <strong>Crime Management System</strong> is a digital solution designed to streamline the 
+            registration of FIRs and the tracking of criminal investigations. 
+            By moving away from manual record-keeping, this system ensures data is stored securely 
+            and accessed easily through a modern dashboard.
+        </p>
+    </div>
+
+    <div class="database-logic">
+        <h3>Hybrid Database Technology</h3>
+        <p>
+            Our system utilizes a <strong>Hybrid Database</strong> architecture to balance structure 
+            and flexibility:
+        </p>
+        <ul>
+            <li><strong>SQLite:</strong> Used for storing structured FIR data like IDs, Dates, and Officer names.</li>
+            <li><strong>MongoDB:</strong> Used for storing flexible investigation notes and progress updates.</li>
+        </ul>
+    </div>
+
+    <hr>
+
+        
+        
+    </div>
+</div>
+{% endblock %}

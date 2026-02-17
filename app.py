@@ -1,77 +1,108 @@
 from flask import Flask, render_template, request, redirect
-import pyodbc
 from pymongo import MongoClient
+import sqlite3
 from datetime import datetime
+
 app = Flask(__name__)
-# ---------------- SQL Server connection ----------------
-def get_sql_connection():
-    try:
-        conn = pyodbc.connect(
-            "DRIVER={ODBC Driver 17 for SQL Server};"
-            "SERVER=localhost\\SQLEXPRESS;"
-            "DATABASE=CrimeRecordDB;"
-            "Trusted_Connection=yes;"
-        )
-        return conn
-    except pyodbc.Error as e:
-        print("Error connecting to SQL Server:", e)
-        return None
-# ---------------- MongoDB connection ----------------
+
+# --------------------------
+# MongoDB Connection
+# --------------------------
 client = MongoClient("mongodb://localhost:27017/")
-mongo_db = client["CrimeRecordDB"]
+mongo_db = client["crime_db"]
 investigations = mongo_db["investigations"]
-# ---------------- Dashboard ----------------
+
+# --------------------------
+# SQLite Connection
+# --------------------------
+def get_db_connection():
+    conn = sqlite3.connect("crime.db")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+# --------------------------
+# Dashboard Route
+# --------------------------
 @app.route("/")
 def dashboard():
-    conn = get_sql_connection()
-    total_firs = 0
-    firs_list = []
-    if conn:
-        cursor = conn.cursor()
-        # SQL se saara data le rahe hain
-        cursor.execute("SELECT f.FIRID, ct.CrimeName, f.Area, f.FIRDate, o.OfficerName FROM FIRs f JOIN CrimeTypes ct ON f.CrimeTypeID = ct.CrimeTypeID JOIN Officers o ON f.OfficerID = o.OfficerID")
-        columns = [column[0] for column in cursor.description]
-        firs_list = [dict(zip(columns, row)) for row in cursor.fetchall()]
-        total_firs = len(firs_list)
-        conn.close()
-    # MongoDB se active cases count kar rahe hain
+    conn = get_db_connection()
+
+    firs = conn.execute("""
+        SELECT f.FIRID, c.CrimeName, f.Area, f.FIRDate, o.OfficerName
+        FROM FIR f
+        LEFT JOIN CrimeTypes c ON f.CrimeTypeID = c.CrimeTypeID
+        LEFT JOIN Officers o ON f.OfficerID = o.OfficerID
+        ORDER BY f.FIRID DESC
+    """).fetchall()
+
+    total_firs = conn.execute("SELECT COUNT(*) FROM FIR").fetchone()[0]
     active_cases = investigations.count_documents({"status": "Under Investigation"})
-    return render_template(
-        "dashboard.html",
-        total_firs=total_firs,
-        active_cases=active_cases,
-        firs=firs_list
-    )
-# ---------------- Add FIR ----------------
+    conn.close()
+
+    return render_template("dashboard.html",
+                           firs=firs,
+                           total_firs=total_firs,
+                           active_cases=active_cases)
+
+# --------------------------
+# Add FIR (SQL) - FIXED KEYS
+# --------------------------
 @app.route("/add-fir", methods=["GET", "POST"])
 def add_fir():
     if request.method == "POST":
-        crime_type = request.form.get("crimeType")
-        area = request.form.get("area")
-        date = request.form.get("date")
-        officer = request.form.get("officer")
-        conn = get_sql_connection()
-        if conn:
-            cursor = conn.cursor()
-            cursor.execute("INSERT INTO FIRs (CrimeTypeID, Area, FIRDate, OfficerID) VALUES (?, ?, ?, ?)", (crime_type, area, date, officer))
-            conn.commit()
-            conn.close()
+        # Updated keys to match add_fir.html name attributes
+        crime_type = request.form["crime_type_id"] # Matches name="crime_type_id"
+        area = request.form["area"]                # Matches name="area"
+        date = request.form["date"]                # Matches name="date"
+        officer = request.form["officer_id"]      # Matches name="officer_id"
+
+        conn = get_db_connection()
+        conn.execute("""
+            INSERT INTO FIR (CrimeTypeID, Area, FIRDate, OfficerID)
+            VALUES (?, ?, ?, ?)
+        """, (crime_type, area, date, officer))
+        conn.commit()
+        conn.close()
+
         return redirect("/")
+
     return render_template("add_fir.html")
-# ---------------- Add Investigation ----------------
+
+# --------------------------
+# Add Investigation (MongoDB)
+# --------------------------
 @app.route("/add-investigation", methods=["GET", "POST"])
 def add_investigation():
     if request.method == "POST":
-        fir_id = request.form.get("fir_id")
-        notes = request.form.get("notes")
-        status = request.form.get("status")
+        fir_id = request.form["fir_id"]
+        status = request.form["status"]
+        notes = request.form["notes"]
+
         investigations.insert_one({
-            "fir_id": int(fir_id),
-            "notes": notes,
+            "fir_id": fir_id,
             "status": status,
-            "lastUpdated": datetime.utcnow()
+            "notes": notes,
+            "lastUpdated": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         })
-        return redirect("/")
+
+        return redirect("/view-investigations")
+
     return render_template("add_investigation.html")
+
+# --------------------------
+# View Investigations
+# --------------------------
+@app.route("/view-investigations")
+def view_investigations():
+    cases = list(investigations.find())
+    return render_template("view-investigation.html", cases=cases)
+
+# --------------------------
+# About Page
+# --------------------------
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
 if __name__ == "__main__":
     app.run(debug=True)

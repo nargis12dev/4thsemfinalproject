@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>All Investigations (MongoDB)</h3>
+
+<table class="table table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>FIR ID</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th>Last Updated</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for case in cases %}
+        <tr>
+            <td>{{ case.fir_id }}</td>
+            <td>{{ case.status }}</td>
+            <td>{{ case.notes }}</td>
+            <td>{{ case.lastUpdated }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}
